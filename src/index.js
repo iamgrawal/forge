@@ -20,3 +20,6 @@ export function complete(prompt, temperature = 1) {
 
 export { createAgent, tools, skills } from './agent/workflows.js';
 export { chatProvider } from './agent/provider.js';
+export { routeSkill, retrieve, semanticRecall } from './agent/retrieval.js';
+export { embeddingProvider } from './agent/provider.js';
+export { reviewTeam } from './agent/team.js';

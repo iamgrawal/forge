@@ -84,7 +84,7 @@ test('MCP stdio initialization, discovery, invocation and errors', () => {
   assert.equal(proc.status,0);
   const [init,list,call,error] = proc.stdout.trim().split('\n').map(line => JSON.parse(line));
   assert.ok(init.result.capabilities.tools);
-  assert.equal(list.result.tools.length,5);
+  assert.equal(list.result.tools.length,6);
   assert.match(call.result.content[0].text,/2 code points/);
   assert.equal(error.error.code,-32602);
 });

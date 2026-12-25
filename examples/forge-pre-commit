@@ -1,0 +1,6 @@
+#!/bin/sh
+# Point FORGE_CLI at the trusted absolute path of Forge's cli.js.
+set -eu
+: "${FORGE_CLI:?Set FORGE_CLI to the absolute path to cli.js}"
+if git diff --cached --quiet --no-ext-diff --no-textconv; then exit 0; fi
+exec node "$FORGE_CLI" review --staged --check

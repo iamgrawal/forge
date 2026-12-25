@@ -2,7 +2,21 @@
 
 A small, dependency-free JavaScript toolkit for studying how a model predicts a word and how an agent picks a tool. Run it locally, inspect every calculation, or [watch the experiments in CodeLab](https://iamgrawal.netlify.app/codelab/).
 
-## Forge 0.2
+## Forge 0.3
+
+[Open Observatory](https://iamgrawal.netlify.app/codelab/observatory/) · [Run a review](GUIDE.md#review-a-repository) · [Use Forge with a coding agent](GUIDE.md#connect-a-coding-agent)
+
+Inspect real Git changes with three local specialists. Look up source lines, retrieve relevant project notes and route plain-language requests to a skill. Export up to 50 recorded runs as one interactive HTML file.
+
+```sh
+node cli.js auto "compress repeated bytes" "banana bandana banana" --record
+node cli.js context "tokenization"
+node cli.js observe > observatory.html
+```
+
+Open observatory.html locally. The [public dashboard](https://iamgrawal.netlify.app/codelab/observatory/) runs six fixed examples in the browser. Your local records stay on your machine.
+
+## Core tools
 
 [Developer guide](GUIDE.md) · [Workflow engine](src/agent/workflows.js) · [Example skill](examples/size.json) · [MCP server](src/mcp.js)
 

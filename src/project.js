@@ -1,4 +1,5 @@
-import { mkdirSync, renameSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
+import { retrieve } from './agent/retrieval.js';
+import { existsSync, readdirSync, statSync, mkdirSync, renameSync, readFileSync, writeFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
@@ -30,9 +31,7 @@ export function remember(note) {
 export function recall(query = '') {
   const notes = read('notes.json', []);
   if (!query) return notes;
-  const terms = new Set(query.toLowerCase().match(/[\p{L}\p{N}]+/gu));
-  return notes.map(note => ({ note, score: note.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(t => terms.has(t)).length }))
-    .filter(row => row.score).sort((a,b) => b.score - a.score).slice(0,3).map(row => row.note);
+  return retrieve(query, notes).map(item => item.text);
 }
 
 export function forget(note) {
@@ -50,4 +49,11 @@ export function replay(name) {
   const trace = read(name, null);
   if (!trace) throw new RangeError('Trace not found in this project.');
   return trace;
+}
+
+export function recentTraces() {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory).filter(file => /^[a-f0-9-]{36}\.json$/.test(file))
+    .map(file => ({ file, time: statSync(join(directory,file)).mtimeMs }))
+    .sort((a,b) => b.time-a.time).slice(0,50).map(({file}) => ({...replay(file), id:file}));
 }
