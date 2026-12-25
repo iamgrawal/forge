@@ -1,0 +1,17 @@
+{
+  "name": "@iamgrawal/forge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "exports": {
+    ".": "./src/index.js",
+    "./gpu": "./src/transformer/gpu.js"
+  },
+  "bin": { "forge": "./cli.js" },
+  "scripts": {
+    "test": "node --test",
+    "bench": "node cli.js bench",
+    "train": "node src/transformer/train.js"
+  }
+}
