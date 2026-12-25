@@ -2,6 +2,12 @@
 
 A small, dependency-free JavaScript toolkit for studying how a model predicts a word and how an agent picks a tool. Run it locally, inspect every calculation, or [watch the experiments in CodeLab](https://iamgrawal.netlify.app/codelab/).
 
+## Forge 0.2
+
+[Developer guide](GUIDE.md) · [Workflow engine](src/agent/workflows.js) · [Example skill](examples/size.json) · [MCP server](src/mcp.js)
+
+Run a skill locally, inspect each tool result, or connect a Chat Completions model to select tools. The developer CLI adds multi-step execution, verification hooks, optional memory and offline HTML traces.
+
 ## Run locally
 
 Use Node.js 22.12 or newer. No install, API key or external model download is needed after cloning.
@@ -9,6 +15,7 @@ Use Node.js 22.12 or newer. No install, API key or external model download is ne
 ```sh
 git clone https://github.com/iamgrawal/forge.git
 cd forge
+node cli.js agent /inspect "banana bandana banana"
 node cli.js run "Compress these repeated bytes" "banana bandana banana"
 node cli.js complete "cats like to"
 node cli.js complete "dogs like to"
@@ -16,7 +23,7 @@ npm test
 npm run bench
 ```
 
-The first command after cloning runs a local agent. It matches the request to a skill, checks permission, calls the tokenizer and verifies that decoding its seven IDs restores the original 21 bytes. Use `/tokens`, `/count` or `/predict` in place of the request to select a skill directly.
+The agent command combines counting, tokenization and prediction. The run command demonstrates the original single-call agent. It matches the request to a skill, checks permission, calls the tokenizer and verifies that decoding its seven IDs restores the original 21 bytes. Use `/tokens`, `/count` or `/predict` in place of the request to select a skill directly.
 
 The completion commands use a separate trained transformer. After “cats like to”, the top word is “purr” at about 74%. The three attention values correspond to the three input words. Swap “cats” for “dogs” and “bark” takes the lead.
 
@@ -57,6 +64,6 @@ The seeded trainer uses 16 animal sentences, a 12-token vocabulary, four positio
 
 ## Scope and provenance
 
-The agent uses cosine similarity over example word counts. It makes at most one local tool call and has no shell or file tools. The six benchmark fixtures check routing and answer correctness on known inputs. They do not estimate open-ended task performance.
+The original CodeLab agent uses cosine similarity over example word counts. It makes at most one local tool call and has no shell or file tools. The six benchmark fixtures check routing and answer correctness on known inputs. They do not estimate open-ended task performance.
 
 The original implementations came from [CodeLab](https://github.com/iamgrawal/portfolio/tree/a1df41d/site/codelab). Forge maintains the computational modules. The portfolio hosts the animations, articles and Netlify endpoints and pins the files it uses to a reviewed Forge commit.

@@ -17,3 +17,6 @@ export function complete(prompt, temperature = 1) {
   const next = words[probabilities.indexOf(Math.max(...probabilities))];
   return { next, probabilities: Object.fromEntries(words.map((word,i) => [word, probabilities[i]])), attention: rows.at(-1).attention };
 }
+
+export { createAgent, tools, skills } from './agent/workflows.js';
+export { chatProvider } from './agent/provider.js';
