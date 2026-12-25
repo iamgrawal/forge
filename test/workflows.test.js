@@ -103,6 +103,11 @@ test('CLI isolates memory by working directory and replays saved traces', t => {
   assert.equal(cli('replay',id).stdout,recorded.stdout);
   assert.notEqual(cli('replay','../notes.json').status,0);
   assert.match(cli('replay',id,'--html').stdout,/Forge execution trace/);
+  const html = cli('observe').stdout;
+  const saved = JSON.parse(html.split('id="saved">')[1].split('</script>')[0]);
+  assert.equal(saved.demo,false);
+  assert.deepEqual(saved.runs,[{...JSON.parse(recorded.stdout),id}]);
+  assert.ok(!html.includes('prefer small diffs'));
   assert.equal(cli('skill',join(process.cwd(),'examples/size.json'),'hello').status,0);
   assert.equal(cli('skill',join(process.cwd(),'package.json'),'hello').status,2);
   const other = spawnSync(process.execPath,['cli.js','recall'], {encoding:'utf8',env:{...process.env,HOME:home}});

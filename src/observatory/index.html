@@ -109,6 +109,7 @@ const title = run => {
   return Object.hasOwn(names,skill) ? names[skill] : skill || 'Unrouted request';
 };
 const ms = n => n.toFixed(3) + ' ms';
+const count = (number, noun) => number + ' ' + noun + (number === 1 ? '' : 's');
 function explain(event) {
   if (!event) return 'The request stopped before a tool was selected.';
   if (event.event === 'route') return 'The router matched the request to “' + event.skill + '”. The candidate scores show which concepts overlapped.';
@@ -119,8 +120,8 @@ function explain(event) {
   if (event.event === 'start') return 'This step assigns permission to use ' + (event.allowed?.join(', ') || 'no tools') + '.';
   if (event.event === 'select') return 'The agent selected “' + event.tool + '”. Forge checks permission before executing the call.';
   if (event.event === 'result') {
-    if (event.tool === 'diff' && event.result?.files !== undefined) return 'The patch changes ' + event.result.files + ' file(s), adding ' + event.result.added + ' lines and removing ' + event.result.removed + '.';
-    if (event.tool === 'checks' && Array.isArray(event.result)) return 'The reviewer flagged ' + event.result.length + ' potential issue(s) on added lines. Inspect the locations below.';
+    if (event.tool === 'diff' && event.result?.files !== undefined) return 'The patch changes ' + count(event.result.files,'file') + ', adding ' + count(event.result.added,'line') + ' and removing ' + event.result.removed + '.';
+    if (event.tool === 'checks' && Array.isArray(event.result)) return 'The reviewer flagged ' + count(event.result.length,'potential issue') + ' on added lines. Inspect the locations below.';
     if (event.tool === 'tests' && event.result?.note) return event.result.note;
     return 'The tool returned a result. ' + (typeof event.result === 'string' ? event.result : 'Expand the output below to inspect it.');
   }
@@ -166,7 +167,7 @@ function choose(run) {
   const results = run.trace.filter(e=>e.event==='result').length;
   const stop = run.trace.find(e=>e.event==='stop');
   const summary = run.answer?.decision;
-  get('description').textContent = [status(run),results + ' tool results',ms(run.elapsedMs),stop?.reason ?? summary].filter(Boolean).join(' · ');
+  get('description').textContent = [status(run),count(results,'tool result'),ms(run.elapsedMs),stop?.reason ?? summary].filter(Boolean).join(' · ');
   get('timeline').replaceChildren();
   run.trace.forEach((event,i)=>{
     const row = make('button');
