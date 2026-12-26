@@ -88,7 +88,7 @@ header{padding:14px 0}h1{margin-top:22px}#timeline{padding:9px}
 <section id="guide">
 <h3 id="guide-title">How to read a run</h3>
 <p id="instruction" aria-live="polite">Pick an attempt on the left, or swipe through the list on a phone. Blue marks the start, green means a tool returned an answer and orange shows where work stopped. Select any row to see the reason.</p>
-<div class="tools"><button id="walk">Walk me through it</button><button id="back" hidden>Back</button><button id="next" hidden>Next</button><button id="exit" hidden>Exit guide</button></div>
+<div class="tools"><button id="walk" disabled>Loading examples…</button><button id="back" hidden>Back</button><button id="next" hidden>Next</button><button id="exit" hidden>Exit guide</button></div>
 </section>
 <details id="custom" hidden><summary>Try your own message</summary>
 <p>Forge counts characters, groups repeated pieces and guesses the next letter. Allow one turn to see where it stops, then try three. Your message stays in this tab.</p>
@@ -316,6 +316,8 @@ try {
   motion.onchange=pause;
   document.addEventListener('visibilitychange',schedule);
   filter();
+  get('walk').textContent='Walk me through it';
+  get('walk').disabled=false;
   schedule();
 } catch(error) {
   get('guide').hidden=true;
