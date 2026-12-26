@@ -75,7 +75,7 @@ header{padding:14px 0}h1{margin-top:22px}#timeline{padding:9px}
 <div class="tools"><a href="https://iamgrawal.netlify.app/codelab/">CodeLab</a><a href="https://github.com/iamgrawal/forge">GitHub ↗</a></div></header>
 <main>
 <h1>Observatory</h1>
-<div class="line"><p>Follow a decision from the first tool request to the final check.</p><span id="source"></span></div>
+<div class="line"><p>Watch Forge work through a task. Each run is one attempt. Select a row to pause and see what happened, or let the story play out.</p><span id="source"></span></div>
 <section class="stats" aria-label="Run totals"></section>
 <div id="empty" hidden></div>
 <div class="workspace" hidden>
@@ -85,12 +85,12 @@ header{padding:14px 0}h1{margin-top:22px}#timeline{padding:9px}
 <p id="description"></p><p id="explain"></p>
 <div id="timeline" aria-label="Inspect an event"></div>
 <div class="key"><span><i class="start"></i>Start</span><span><i></i>Decision</span><span><i class="result"></i>Result</span><span><i class="stop"></i>Stop</span></div>
-<section id="inspect"><div class="line"><h3 id="event"></h3><small id="time"></small></div><pre id="details"></pre></section>
-<details><summary>Final output</summary><pre id="answer"></pre></details>
+<section id="inspect"><div class="line"><h3 id="event"></h3><small id="time"></small></div><details><summary>See the recorded numbers and labels</summary><pre id="details"></pre></details></section>
+<details><summary>See the final result</summary><pre id="answer"></pre></details>
 </article>
 </div>
 </main>
-<footer><span>Each bar shows time since the previous event. Very short events use a minimum width.</span><a href="https://github.com/iamgrawal/forge/blob/main/GUIDE.md">Developer guide ↗</a></footer>
+<footer><span>A longer bar means more time passed since the previous step. A millisecond (ms) is one thousandth of a second.</span><a href="https://github.com/iamgrawal/forge/blob/main/GUIDE.md">Developer guide ↗</a></footer>
 <script type="application/json" id="saved">{}</script>
 <script type="module">
 const get = id => document.getElementById(id);
@@ -112,18 +112,27 @@ const ms = n => n.toFixed(3) + ' ms';
 const count = (number, noun) => number + ' ' + noun + (number === 1 ? '' : 's');
 function explain(event) {
   if (!event) return 'The request stopped before a tool was selected.';
-  if (event.event === 'route') return 'The router matched the request to “' + event.skill + '”. The candidate scores show which concepts overlapped.';
-  if (event.event === 'decision') return 'The coordinator combined the specialist reports and returned “' + event.decision + '”.';
-  if (event.event === 'stop') return 'Execution stopped here. ' + event.reason;
+  if (event.event === 'route') return 'Forge compared the request with examples and chose “' + event.skill + '”. The scores below show how closely each tool matched.';
+  if (event.event === 'decision') return 'One last step brings the separate reports together. The team’s conclusion was “' + event.decision + '”.';
+  if (event.event === 'stop') return event.reason === 'Step budget exhausted.'
+    ? 'Forge used up its allowed turns before finishing the task. Every time it uses a tool, it spends one turn.'
+    : event.reason === 'Tool not permitted.' ? 'This check needed a tool that was switched off. Other checks can still finish, but the final report will be incomplete.'
+    : 'Forge stopped here. ' + event.reason;
   if (event.event === 'answer') return 'The model returned a final answer. Review it below before acting on it.';
-  if (event.agents) return event.agents.length + ' independent agents inspect one patch. Each gets its own allowed tools, and a coordinator combines their results.';
-  if (event.event === 'start') return 'This step assigns permission to use ' + (event.allowed?.join(', ') || 'no tools') + '.';
+  if (event.agents) return event.agents.length + ' assistants look at the same proposed code change. One counts the edits, one checks for mistakes and one looks for changes to tests.';
+  if (event.event === 'start') {
+    if (event.skill === 'inspect') return 'The plan is to count the characters, group repeated pieces and guess the next letter. Each job takes one turn.';
+    if (event.agent === 'inventory') return 'First, how big is this change? This assistant will count the files and lines someone edited.';
+    if (event.agent === 'reviewer') return 'The reviewer looks for things a developer might have left behind, like a line that prints a message while they test their code.';
+    if (event.agent === 'coverage') return 'This assistant looks for changed test files. A filename is a clue, but it can’t tell us whether the tests passed.';
+    return 'Forge checks which tools it’s allowed to use. For this job it can use ' + (event.allowed?.join(', ') || 'no tools') + '.';
+  }
   if (event.event === 'select') return 'The agent selected “' + event.tool + '”. Forge checks permission before executing the call.';
   if (event.event === 'result') {
     if (event.tool === 'diff' && event.result?.files !== undefined) return 'The patch changes ' + count(event.result.files,'file') + ', adding ' + count(event.result.added,'line') + ' and removing ' + event.result.removed + '.';
-    if (event.tool === 'checks' && Array.isArray(event.result)) return 'The reviewer flagged ' + count(event.result.length,'potential issue') + ' on added lines. Inspect the locations below.';
+    if (event.tool === 'checks' && Array.isArray(event.result)) return 'The reviewer found ' + count(event.result.length,'potential issue') + ' on added lines. Inspect the locations below.';
     if (event.tool === 'tests' && event.result?.note) return event.result.note;
-    return 'The tool returned a result. ' + (typeof event.result === 'string' ? event.result : 'Expand the output below to inspect it.');
+    return 'Here’s what came back. ' + (typeof event.result === 'string' ? event.result : 'Open the final result below for the full answer.');
   }
   return 'Inspect the recorded event below.';
 }
@@ -146,7 +155,7 @@ function schedule() {
     if (point + 1 < selected.trace.length) inspect(point + 1);
     else choose(filtered[(filtered.indexOf(selected)+1)%filtered.length]);
     schedule();
-  },2400);
+  },6800);
 }
 function pause() { playing = false; schedule(); }
 function choose(run) {
@@ -212,7 +221,7 @@ function filter() {
 }
 try {
   runs=saved.runs ?? await (await import('./demo.js')).examples();
-  get('source').textContent=saved.demo===false?'Local project · saved traces':'Six example runs · local execution';
+  get('source').textContent=saved.demo===false?'Local project · saved traces':'Six examples on this device';
   if(!runs.length) throw new Error('Run a workflow with --record, then regenerate this report.');
   const done=runs.filter(r=>r.ok).length;
   const calls=runs.reduce((n,r)=>n+r.trace.filter(e=>e.event==='result').length,0);
