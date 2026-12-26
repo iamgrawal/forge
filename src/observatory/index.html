@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
-<title>Forge Observatory | Agent traces</title>
+<title>Forge Observatory | Where did the agent get stuck?</title>
 <meta name="description" content="Inspect how Forge selects tools, coordinates a code review and stops a run when permission or budget runs out.">
 <style>
 :root{color-scheme:dark;--ground:#101414;--paper:#171c1c;--line:#303838;--dim:#adbbba;--ink:#f3f5ee;--green:#d6f785;--lilac:#c5b7fe;--blue:#98dfef;--orange:#ffb892;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
@@ -68,14 +68,33 @@ article{padding:16px}#timeline button{grid-template-columns:96px 1fr;font-size:1
 .stats{grid-template-columns:1fr 1fr}.stats div{padding:10px 0}
 header{padding:14px 0}h1{margin-top:22px}#timeline{padding:9px}
 }
+#guide,#custom{margin:20px 0;border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--paper)}
+#guide p,#custom p{margin:8px 0 14px}
+#guide button:first-child,#custom button{background:var(--green);color:var(--ground)}
+#custom label{display:grid;gap:5px;max-width:100%}
+#custom input{min-width:0;padding:10px;background:var(--ground);color:inherit;font:inherit;border:1px solid var(--line);border-radius:7px}
+#custom .tools{align-items:end}
+#custom label:first-child{flex:1 1 260px}
+#guide h3{color:var(--green)}
+#walk[hidden]{display:none}
 </style>
 </head>
 <body>
 <header><strong><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><path fill="#d6f785" d="M1 4h28l-6 7H1zm0 10h20l-6 7H1zm0 10h11l-5 5H1z"/></svg>Forge</strong>
 <div class="tools"><a href="https://iamgrawal.netlify.app/codelab/">CodeLab</a><a href="https://github.com/iamgrawal/forge">GitHub ↗</a></div></header>
 <main>
-<h1>Observatory</h1>
+<h1>Observatory</h1><h2>Where did the agent get stuck?</h2>
 <div class="line"><p>Watch Forge work through a task. Each run is one attempt. Select a row to pause and see what happened, or let the story play out.</p><span id="source"></span></div>
+<section id="guide">
+<h3 id="guide-title">How to read a run</h3>
+<p id="instruction" aria-live="polite">Pick an attempt on the left, or swipe through the list on a phone. Blue marks the start, green means a tool returned an answer and orange shows where work stopped. Select any row to see the reason.</p>
+<div class="tools"><button id="walk">Walk me through it</button><button id="back" hidden>Back</button><button id="next" hidden>Next</button><button id="exit" hidden>Exit guide</button></div>
+</section>
+<details id="custom" hidden><summary>Try your own message</summary>
+<p>Forge counts characters, groups repeated pieces and guesses the next letter. Allow one turn to see where it stops, then try three. Your message stays in this tab.</p>
+<form class="tools"><label>Text to inspect<input required maxlength="128" value="banana bandana banana" id="sample"></label>
+<label>Turns<select id="limit"><option>1</option><option>2</option><option selected>3</option></select></label>
+<button>Inspect my text</button></form><p id="custom-result" role="status"></p></details>
 <section class="stats" aria-label="Run totals"></section>
 <div id="empty" hidden></div>
 <div class="workspace" hidden>
@@ -193,12 +212,49 @@ function choose(run) {
     bar.style.setProperty('--wait',Math.min(i,12)*.055+'s');
     track.append(bar);
     row.append(track);
-    row.onclick=()=>{pause();inspect(i)};
+    row.onclick=()=>{endGuide();pause();inspect(i)};
     get('timeline').append(row);
   });
   get('answer').textContent=JSON.stringify(run.answer,null,2);
   inspect(0);
 }
+const intro=get('instruction').textContent;
+let guideStep=0;
+function endGuide(){
+  get('walk').hidden=false;
+  for(const id of ['back','next','exit']) get(id).hidden=true;
+  get('guide-title').textContent='How to read a run';
+  get('instruction').textContent=intro;
+}
+function guide(step){
+  pause();
+  guideStep=step;
+  const stopped=runs.find(r=>!r.ok && r.trace.some(e=>e.event==='stop'));
+  const first=runs.find(r=>r.ok) ?? runs[0];
+  const pages=[
+    ['Choose an attempt','Each entry records one task. I’ve selected one for you. “Completed” means the steps finished. You still need to check what the answer says.',first,0],
+    ['Follow the work','Look for the highlighted row. Each bar shows how long the previous step took. Open “See the recorded numbers and labels” to inspect what came back.',first,Math.max(0,first.trace.findIndex(e=>e.event==='result'))],
+    ...(stopped ? [['Find the interruption','I’ve filtered the list to stopped attempts and selected an orange row. Read the reason below. Was a tool blocked, or did the agent run out of turns?',stopped,stopped.trace.findIndex(e=>e.event==='stop')]] : []),
+    ['Check the answer','I’ve restored the full list and opened the final result below the timeline. Compare it with the original request. Replay lets you watch again without running a tool twice.',first,Math.max(0,first.trace.length-1)]
+  ];
+  if(step>=pages.length){endGuide();return}
+  const [heading,description,run,index]=pages[step];
+  get('filter').value=run===stopped?'stop':'all';
+  filter();
+  choose(run);
+  inspect(index);
+  get('answer').parentElement.open=step===pages.length-1;
+  get('guide-title').textContent=(step+1)+' / '+pages.length+' · '+heading;
+  get('instruction').textContent=description;
+  get('walk').hidden=true;
+  for(const id of ['back','next','exit']) get(id).hidden=false;
+  get('back').disabled=step===0;
+  get('next').textContent=step===pages.length-1?'Finish':'Next';
+}
+get('walk').onclick=()=>guide(0);
+get('next').onclick=()=>guide(guideStep+1);
+get('back').onclick=()=>guide(guideStep-1);
+get('exit').onclick=endGuide;
 function filter() {
   const value=get('filter').value;
   filtered=runs.filter(r=>value==='all'||(value==='ok')===r.ok);
@@ -214,7 +270,7 @@ function filter() {
     label.append(name,make('small',status(run)+' · '+ms(run.elapsedMs)));
     if(run.id) label.append(make('small',' / '+run.id.slice(0,8)));
     row.append(label);
-    row.onclick=()=>{pause();choose(run)};
+    row.onclick=()=>{endGuide();pause();choose(run)};
     get('list').append(row);
   }
   choose(filtered[0]);
@@ -222,7 +278,9 @@ function filter() {
 try {
   runs=saved.runs ?? await (await import('./demo.js')).examples();
   get('source').textContent=saved.demo===false?'Local project · saved traces':'Six examples on this device';
-  if(!runs.length) throw new Error('Run a workflow with --record, then regenerate this report.');
+  if(!runs.length) { get('guide').hidden=true; throw new Error('Run a workflow with --record, then regenerate this report.'); }
+  function totals() {
+  document.querySelector('.stats').replaceChildren();
   const done=runs.filter(r=>r.ok).length;
   const calls=runs.reduce((n,r)=>n+r.trace.filter(e=>e.event==='result').length,0);
   for(const [label,value] of [['Runs',runs.length],['Completed',done],['Stopped',runs.length-done],['Tool results',calls]]){
@@ -230,15 +288,37 @@ try {
     tile.append(make('small',label),make('b',value));
     document.querySelector('.stats').append(tile);
   }
+  }
+  totals();
   document.querySelector('.workspace').hidden=false;
-  get('filter').onchange=()=>{pause();filter()};
-  get('play').onclick=()=>{playing=!playing;schedule()};
-  get('restart').onclick=()=>{choose(selected);playing=true;schedule()};
+  if (!saved.runs) {
+    get('custom').hidden=false;
+    get('custom').querySelector('form').onsubmit=async e=>{
+      e.preventDefault();
+      pause();
+      endGuide();
+      const {createAgent}=await import('../agent/workflows.js');
+      const limit=Number(get('limit').value);
+      const result=await createAgent({maxSteps:limit})('/inspect',get('sample').value);
+      runs.unshift(result);
+      get('source').textContent='Examples and your attempts in this tab';
+      totals();
+      get('filter').value='all';
+      filter();
+      inspect(result.trace.length-1);
+      get('custom-result').textContent=result.ok ? result.answer.map(item=>item.result).join(' · ') :
+        result.answer==='Step budget exhausted.' ? 'Out of turns. Try three to see all the steps.' : result.answer;
+    };
+  }
+  get('filter').onchange=()=>{endGuide();pause();filter()};
+  get('play').onclick=()=>{endGuide();playing=!playing;schedule()};
+  get('restart').onclick=()=>{endGuide();choose(selected);playing=true;schedule()};
   motion.onchange=pause;
   document.addEventListener('visibilitychange',schedule);
   filter();
   schedule();
 } catch(error) {
+  get('guide').hidden=true;
   get('empty').hidden=false;
   get('empty').textContent=error.message;
 }
